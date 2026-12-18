@@ -1,0 +1,71 @@
+{
+  "ingestorMqttInfluxdb": {
+    "system": {
+      "debugLevel": "info",
+      "bucketAutoCreate": true,
+      "bucketAutoCreateRetention": "30d",
+      "checkType": false,
+      "forceType": false,
+      "isa95": true
+    },
+    "inputs": [
+      {
+        "bucketInflux": "acme",
+        "type": "read",
+        "deviceDisplayName": "conveyor-01",
+        "measurementInflux": "motor",
+        "deviceTags": [],
+        "deviceNameInflux": "conveyor-01"
+      },
+      {
+        "bucketInflux": "acme",
+        "type": "read",
+        "deviceDisplayName": "conveyor-02",
+        "measurementInflux": "motor",
+        "deviceTags": [],
+        "deviceNameInflux": "conveyor-02"
+      },
+      {
+        "bucketInflux": "acme",
+        "type": "read",
+        "deviceDisplayName": "fan-01",
+        "measurementInflux": "motor",
+        "deviceTags": [],
+        "deviceNameInflux": "fan-01"
+      },
+      {
+        "bucketInflux": "acme",
+        "type": "read",
+        "deviceDisplayName": "conveyor-01-health",
+        "measurementInflux": "health",
+        "deviceTags": [],
+        "deviceNameInflux": "conveyor-01"
+      },
+      {
+        "bucketInflux": "acme",
+        "type": "read",
+        "deviceDisplayName": "conveyor-02-health",
+        "measurementInflux": "health",
+        "deviceTags": [],
+        "deviceNameInflux": "conveyor-02"
+      },
+      {
+        "bucketInflux": "acme",
+        "type": "read",
+        "deviceDisplayName": "fan-01-health",
+        "measurementInflux": "health",
+        "deviceTags": [],
+        "deviceNameInflux": "fan-01"
+      },
+      {
+        "bucketInflux": "acme",
+        "type": "read",
+        "deviceDisplayName": "maintenance",
+        "measurementInflux": "maintenance",
+        "deviceTags": [],
+        "deviceNameInflux": "maintenance"
+      }
+    ],
+    "skipped": []
+  }
+}

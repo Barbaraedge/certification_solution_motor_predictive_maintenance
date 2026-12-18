@@ -1,0 +1,271 @@
+{
+  "connectorModbus": {
+    "system": {
+      "debugLevel": "info",
+      "persist": true,
+      "maxPersistedMessages": 100000,
+      "maxSentPersistedMessages": 100,
+      "enableAlarms": false,
+      "resetOnFailure": false,
+      "resetOnFailureAttemps": 3,
+      "rwGapTimeMs": 100,
+      "blockRead": false,
+      "isa95": true,
+      "enterprise": "acme",
+      "site": "plant-a"
+    },
+    "inputs": [
+      {
+        "connection": {
+          "type": "tcp",
+          "server": "motor_simulator",
+          "port": 5020,
+          "timeoutMs": 500,
+          "refreshMs": 2000
+        },
+        "devices": [
+          {
+            "slaveId": 1,
+            "deviceDisplayName": "conveyor-01",
+            "area": "packaging",
+            "line": "line1",
+            "mapping": [
+              {
+                "displayName": "vibration_mm_s",
+                "address": 0,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              },
+              {
+                "displayName": "bearing_temp_c",
+                "address": 2,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              },
+              {
+                "displayName": "current_a",
+                "address": 4,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              },
+              {
+                "displayName": "speed_rpm",
+                "address": 6,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              },
+              {
+                "displayName": "running",
+                "address": 8,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              },
+              {
+                "displayName": "run_hours",
+                "address": 10,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              }
+            ]
+          },
+          {
+            "slaveId": 2,
+            "deviceDisplayName": "conveyor-02",
+            "area": "packaging",
+            "line": "line1",
+            "mapping": [
+              {
+                "displayName": "vibration_mm_s",
+                "address": 0,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              },
+              {
+                "displayName": "bearing_temp_c",
+                "address": 2,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              },
+              {
+                "displayName": "current_a",
+                "address": 4,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              },
+              {
+                "displayName": "speed_rpm",
+                "address": 6,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              },
+              {
+                "displayName": "running",
+                "address": 8,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              },
+              {
+                "displayName": "run_hours",
+                "address": 10,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              }
+            ]
+          },
+          {
+            "slaveId": 3,
+            "deviceDisplayName": "fan-01",
+            "area": "packaging",
+            "line": "line1",
+            "mapping": [
+              {
+                "displayName": "vibration_mm_s",
+                "address": 0,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              },
+              {
+                "displayName": "bearing_temp_c",
+                "address": 2,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              },
+              {
+                "displayName": "current_a",
+                "address": 4,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              },
+              {
+                "displayName": "speed_rpm",
+                "address": 6,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              },
+              {
+                "displayName": "running",
+                "address": 8,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              },
+              {
+                "displayName": "run_hours",
+                "address": 10,
+                "access": "RO",
+                "bitQuantity": 32,
+                "dataType": "float",
+                "registerType": "holding",
+                "bigEndian": true,
+                "ieee754": true,
+                "correctionFactor": 1,
+                "alarmEnabled": false
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

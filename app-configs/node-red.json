@@ -1,0 +1,193 @@
+[
+  {
+    "id": "motorhealthtab01",
+    "type": "tab",
+    "label": "Motor health",
+    "disabled": false,
+    "info": "Condition monitoring and maintenance planning of the motors of packaging line 1.",
+    "env": []
+  },
+  {
+    "id": "motorhealthc0001",
+    "type": "comment",
+    "z": "motorhealthtab01",
+    "name": "Motor readings -> health and maintenance requests",
+    "info": "",
+    "x": 250,
+    "y": 60,
+    "wires": []
+  },
+  {
+    "id": "motorhealthn0001",
+    "type": "mqtt in",
+    "z": "motorhealthtab01",
+    "name": "Motor readings",
+    "topic": "acme/plant-a/packaging/line1/+",
+    "qos": "0",
+    "datatype": "json",
+    "broker": "motorbroker00001",
+    "nl": false,
+    "rap": true,
+    "rh": 0,
+    "inputs": 0,
+    "x": 140,
+    "y": 120,
+    "wires": [
+      [
+        "motorhealthn0002"
+      ]
+    ]
+  },
+  {
+    "id": "motorhealthn0002",
+    "type": "function",
+    "z": "motorhealthtab01",
+    "name": "Motor health",
+    "func": "// Condition monitoring of each motor, run on every reading of the Modbus\n// Connector: vibration zone (ISO 10816-1, class II), bearing temperature,\n// sensor check and a vibration trend that estimates the run hours left\n// before the alarm level, so maintenance can be planned in advance.\nconst MOTORS = [\"conveyor-01\", \"conveyor-02\", \"fan-01\"];\nconst ZONE_LIMITS = [1.12, 2.8, 7.1];   // A/B, B/C and C/D boundaries, mm/s\nconst ALARM_VIBRATION = 7.1;            // mm/s, zone D\nconst TEMP_WARNING = 80;                // degrees Celsius\nconst TEMP_ALARM = 90;\nconst TREND_WINDOW_H = 12;              // run hours of data in the trend\nconst TREND_MIN_SPAN_H = 4;             // run hours needed before estimating\nconst PLAN_AHEAD_H = 72;                // plan maintenance below this\nconst SMOOTHING = 0.5;                  // weight of a new reading in the average\nconst HYSTERESIS = 0.1;                 // 10 % margin to leave a state\nconst REPAIR_DROP = 2;                  // mm/s\nconst REQUEST_AFTER = 5;                // readings\n\nconst m = msg.payload;\nif (!m || m.error || !m.data || !MOTORS.includes(m.deviceDisplayName)) return null;\nconst motor = m.deviceDisplayName;\nconst d = m.data;\nconst vib = d.vibration_mm_s, temp = d.bearing_temp_c, hours = d.run_hours;\nif ([vib, temp, hours].some(v => typeof v !== \"number\")) return null;\n\n// A running motor never vibrates at 0 mm/s: the sensor or its cable failed\nconst sensorFault = d.running === 1 && vib < 0.05;\n\n// Vibration trend: least squares fit of vibration against run hours\nconst trends = flow.get(\"trends\") || {};\nlet points = trends[motor] || [];\n// Start a new trend when the run hours go back or the vibration drops\n// sharply (the motor was repaired)\nconst last = points[points.length - 1];\nconst repaired = last && !sensorFault && last[1] - vib > REPAIR_DROP;\nif (last && (hours < last[0] || repaired)) points = [];\nif (!sensorFault && (!points.length || hours - points[points.length - 1][0] >= 0.05)) {\n    points.push([hours, vib]);\n}\npoints = points.filter(p => p[0] >= hours - TREND_WINDOW_H);\ntrends[motor] = points;\nflow.set(\"trends\", trends);\n\nlet slope = null, hoursToAlarm = null;\nif (points.length >= 10 && points[points.length - 1][0] - points[0][0] >= TREND_MIN_SPAN_H) {\n    const n = points.length;\n    const mx = points.reduce((s, p) => s + p[0], 0) / n;\n    const my = points.reduce((s, p) => s + p[1], 0) / n;\n    let sxy = 0, sxx = 0;\n    for (const [x, y] of points) { sxy += (x - mx) * (y - my); sxx += (x - mx) * (x - mx); }\n    slope = sxy / sxx;\n    const fitted = my + slope * (hours - mx);\n    if (slope > 0.005) hoursToAlarm = Math.max((ALARM_VIBRATION - fitted) / slope, 0);\n}\n\n// Zones and limits use a smoothed vibration and a hysteresis, so the noise\n// of the readings does not toggle the state at a boundary\nconst states = flow.get(\"states\") || {};\nconst st = states[motor] || { ema: vib, zone: 1, tempLevel: 0, plan: false, action: \"None\" };\nif (repaired) st.ema = vib;\nelse if (!sensorFault) st.ema = st.ema + SMOOTHING * (vib - st.ema);\nconst level = (value, limits, prev) => {\n    let l = limits.filter(x => value >= x).length;\n    while (l < prev && value >= limits[l] * (1 - HYSTERESIS)) l++;\n    return l;\n};\nif (!sensorFault) st.zone = 1 + level(st.ema, ZONE_LIMITS, st.zone - 1);\nst.tempLevel = level(temp, [TEMP_WARNING, TEMP_ALARM], st.tempLevel);\nst.plan = hoursToAlarm !== null &&\n    hoursToAlarm < (st.plan ? PLAN_AHEAD_H * (1 + HYSTERESIS) : PLAN_AHEAD_H);\nconst zone = st.zone;\nconst planMaintenance = st.plan;\n\nlet status = 0, action = \"None\", reason = \"\";\nif (zone === 4 || st.tempLevel === 2) {\n    status = 2; action = \"Stop and inspect\";\n    reason = zone === 4 ? \"Vibration in zone D\" : \"Bearing temperature above \" + TEMP_ALARM + \" C\";\n} else if (sensorFault) {\n    status = 1; action = \"Check vibration sensor\"; reason = \"Vibration reads 0 with the motor running\";\n} else if (planMaintenance) {\n    status = 1; action = \"Plan maintenance\";\n    reason = \"Vibration reaches \" + ALARM_VIBRATION + \" mm/s in about \" + Math.round(hoursToAlarm) + \" run hours\";\n} else if (zone === 3 || st.tempLevel === 1) {\n    status = 1; action = \"Schedule inspection\";\n    reason = zone === 3 ? \"Vibration in zone C\" : \"Bearing temperature above \" + TEMP_WARNING + \" C\";\n}\n\nconst now = new Date().toISOString();\nconst data = {\n    status: status,\n    vibration_zone: sensorFault ? 0 : zone,\n    vibration_mm_s: vib,\n    bearing_temp_c: temp,\n    plan_maintenance: planMaintenance ? 1 : 0,\n    sensor_fault: sensorFault ? 1 : 0,\n    action: action\n};\nif (slope !== null) data.trend_mm_s_per_h = Math.round(slope * 10000) / 10000;\nif (hoursToAlarm !== null) data.hours_to_alarm = Math.round(hoursToAlarm * 10) / 10;\n\nconst health = { payload: {\n    deviceDisplayName: motor + \"-health\",\n    timestamp: now,\n    isa95: \"acme/plant-a/packaging/line1/\" + motor + \"-health\",\n    error: false,\n    errorDescription: \"\",\n    data: data } };\n\n// A maintenance request is raised once, when the action of a motor changes\n// and the new action holds for REQUEST_AFTER readings in a row\nlet request = null;\nif (action === st.action) st.pending = 0;\nelse if ((st.pending = (st.pending || 0) + 1) >= REQUEST_AFTER) {\n    st.pending = 0;\n    st.action = action;\n    request = { payload: {\n        deviceDisplayName: \"maintenance\",\n        timestamp: now,\n        isa95: \"acme/plant-a/packaging/line1/maintenance\",\n        error: false,\n        errorDescription: \"\",\n        data: { motor: motor, action: action, reason: reason || \"Back to normal\", status: status } } };\n}\nstates[motor] = st;\nflow.set(\"states\", states);\n\nconst colors = [\"green\", \"yellow\", \"red\"];\nnode.status({ fill: colors[status], shape: \"dot\", text: motor + \": \" + action });\nreturn [health, request];\n",
+    "outputs": 2,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 340,
+    "y": 120,
+    "wires": [
+      [
+        "motorhealthn0003"
+      ],
+      [
+        "motorhealthn0003",
+        "motorhealthn0005"
+      ]
+    ]
+  },
+  {
+    "id": "motorhealthn0003",
+    "type": "function",
+    "z": "motorhealthtab01",
+    "name": "Topic from isa95",
+    "func": "msg.topic = msg.payload.isa95;\nreturn msg;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 560,
+    "y": 120,
+    "wires": [
+      [
+        "motorhealthn0004"
+      ]
+    ]
+  },
+  {
+    "id": "motorhealthn0004",
+    "type": "mqtt out",
+    "z": "motorhealthtab01",
+    "name": "Publish",
+    "topic": "",
+    "qos": "1",
+    "retain": "false",
+    "respTopic": "",
+    "contentType": "",
+    "userProps": "",
+    "correl": "",
+    "expiry": "",
+    "broker": "motorbroker00001",
+    "x": 750,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "motorhealthn0005",
+    "type": "debug",
+    "z": "motorhealthtab01",
+    "name": "Maintenance requests",
+    "active": true,
+    "tosidebar": true,
+    "console": false,
+    "tostatus": false,
+    "complete": "payload.data",
+    "targetType": "msg",
+    "statusVal": "",
+    "statusType": "auto",
+    "x": 590,
+    "y": 180,
+    "wires": []
+  },
+  {
+    "id": "motorhealthc0002",
+    "type": "comment",
+    "z": "motorhealthtab01",
+    "name": "After a repair or a scenario change",
+    "info": "",
+    "x": 210,
+    "y": 260,
+    "wires": []
+  },
+  {
+    "id": "motorhealthn0006",
+    "type": "inject",
+    "z": "motorhealthtab01",
+    "name": "Clear trends",
+    "props": [
+      {
+        "p": "payload"
+      }
+    ],
+    "repeat": "",
+    "crontab": "",
+    "once": false,
+    "onceDelay": "0.1",
+    "topic": "",
+    "payload": "",
+    "payloadType": "date",
+    "x": 150,
+    "y": 310,
+    "wires": [
+      [
+        "motorhealthn0007"
+      ]
+    ]
+  },
+  {
+    "id": "motorhealthn0007",
+    "type": "function",
+    "z": "motorhealthtab01",
+    "name": "Clear",
+    "func": "flow.set(\"trends\", {});\nflow.set(\"states\", {});\nnode.status({fill: \"grey\", shape: \"ring\", text: \"trends cleared\"});\nreturn null;\n",
+    "outputs": 1,
+    "timeout": 0,
+    "noerr": 0,
+    "initialize": "",
+    "finalize": "",
+    "libs": [],
+    "x": 340,
+    "y": 310,
+    "wires": [
+      []
+    ]
+  },
+  {
+    "id": "motorbroker00001",
+    "type": "mqtt-broker",
+    "name": "Plant MQTT Broker",
+    "broker": "mqttbbr",
+    "port": "8883",
+    "clientid": "nodered_motor_health",
+    "autoConnect": true,
+    "usetls": false,
+    "protocolVersion": "4",
+    "keepalive": "60",
+    "cleansession": true,
+    "autoUnsubscribe": true,
+    "birthTopic": "",
+    "birthQos": "0",
+    "birthPayload": "",
+    "closeTopic": "",
+    "willTopic": "",
+    "sessionExpiry": ""
+  }
+]

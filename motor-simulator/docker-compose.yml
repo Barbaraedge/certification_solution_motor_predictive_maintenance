@@ -1,0 +1,12 @@
+services:
+  motor_simulator:
+    build: ./imageSource
+    restart: unless-stopped
+    networks:
+      barbaraServices:
+        aliases:
+          - motor_simulator
+
+networks:
+  barbaraServices:
+    external: true

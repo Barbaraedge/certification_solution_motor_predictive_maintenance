@@ -1,0 +1,7 @@
+services:
+  motor_simulator:
+    build: ./imageSource
+    volumes:
+      - ./appconfigDev:/appconfig
+    ports:
+      - "5020:5020"

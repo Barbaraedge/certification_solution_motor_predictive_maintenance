@@ -1,0 +1,12 @@
+{
+  "motorSimulator": {
+    "scenario": "normal",
+    "timeScale": 120,
+    "modbusPort": 5020,
+    "bearingWearHours": 48,
+    "imbalanceVibrationMmS": 7.8,
+    "overheatTempC": 96.0,
+    "overheatRampMin": 90,
+    "debugLevel": "info"
+  }
+}
